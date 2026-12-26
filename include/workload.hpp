@@ -13,7 +13,8 @@ struct Command {
     Qty     qty;
 };
 
-inline void apply(OrderBook& book, const Command& c, std::uint64_t& trades) {
+template <class Book>
+inline void apply(Book& book, const Command& c, std::uint64_t& trades) {
     if (c.type == Command::Type::Cancel) {
         book.cancelOrder(c.id);
     } else {

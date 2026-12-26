@@ -14,6 +14,21 @@ include_directories(include)
 add_executable(lob_benchmark src/main.cpp)
 target_compile_options(lob_benchmark PRIVATE -O3 -march=native)
 
+# Profile-guided optimisation, driven by pgo.sh
+set(LOB_PGO "" CACHE STRING "empty, generate or use")
+if(LOB_PGO STREQUAL "generate")
+  target_compile_options(lob_benchmark PRIVATE -fprofile-generate=${CMAKE_BINARY_DIR}/profile)
+  target_link_options(lob_benchmark PRIVATE -fprofile-generate=${CMAKE_BINARY_DIR}/profile)
+elseif(LOB_PGO STREQUAL "use")
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    set(PROFILE ${CMAKE_BINARY_DIR}/profile/merged.profdata)
+  else()
+    set(PROFILE ${CMAKE_BINARY_DIR}/profile)
+  endif()
+  target_compile_options(lob_benchmark PRIVATE -fprofile-use=${PROFILE})
+  target_link_options(lob_benchmark PRIVATE -fprofile-use=${PROFILE})
+endif()
+
 enable_testing()
 find_package(GTest REQUIRED)
 

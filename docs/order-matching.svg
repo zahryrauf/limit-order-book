@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400" viewBox="0 0 900 400" font-family="Helvetica, Arial, sans-serif">
+<rect width="900" height="400" fill="#ffffff"/>
+<defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#374151"/></marker></defs>
+<text x="450" y="36" font-size="24" fill="#111827" font-weight="bold" text-anchor="middle">How an order is matched</text>
+<rect x="30" y="150" width="220" height="100" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+<text x="140" y="182" font-size="14" fill="#166534" font-weight="normal" text-anchor="middle">Incoming order</text>
+<text x="140" y="212" font-size="22" fill="#111827" font-weight="bold" text-anchor="middle">BUY 25 shares</text>
+<text x="140" y="236" font-size="16" fill="#111827" font-weight="normal" text-anchor="middle">at $101 or less</text>
+<text x="585" y="82" font-size="17" fill="#111827" font-weight="bold" text-anchor="middle">Order book: sellers waiting</text>
+<rect x="400" y="105" width="370" height="70" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+<text x="425" y="148" font-size="24" fill="#111827" font-weight="bold" text-anchor="start">$100</text>
+<text x="505" y="147" font-size="17" fill="#111827" font-weight="normal" text-anchor="start">SELL 10 shares</text>
+<text x="745" y="147" font-size="14" fill="#991b1b" font-weight="normal" text-anchor="end">1st: cheapest</text>
+<rect x="400" y="195" width="370" height="70" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+<text x="425" y="238" font-size="24" fill="#111827" font-weight="bold" text-anchor="start">$101</text>
+<text x="505" y="237" font-size="17" fill="#111827" font-weight="normal" text-anchor="start">SELL 10 shares</text>
+<text x="745" y="237" font-size="14" fill="#991b1b" font-weight="normal" text-anchor="end">2nd</text>
+<line x1="255" y1="200" x2="390" y2="140" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<line x1="255" y1="200" x2="390" y2="230" stroke="#374151" stroke-width="2.5" marker-end="url(#a)"/>
+<rect x="180" y="305" width="540" height="65" rx="10" fill="#f3f4f6" stroke="#6b7280" stroke-width="2"/>
+<text x="450" y="333" font-size="18" fill="#111827" font-weight="bold" text-anchor="middle">Result: 20 shares traded (10 at $100, 10 at $101)</text>
+<text x="450" y="357" font-size="16" fill="#111827" font-weight="normal" text-anchor="middle">The other 5 wait in the book as a buy at $101</text>
+</svg>

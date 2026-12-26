@@ -7,23 +7,29 @@
 #include "order_book.hpp"
 
 namespace {
-std::vector<Trade> add(OrderBook& b, OrderId id, Side s, Price p, Qty q) {
+template <class B>
+std::vector<Trade> add(B& b, OrderId id, Side s, Price p, Qty q) {
     std::vector<Trade> t;
     b.addOrder(id, s, p, q, [&](const Trade& x) { t.push_back(x); });
     return t;
 }
 }  // namespace
 
-TEST(Book, RestingUpdatesBest) {
-    OrderBook b(16);
+template <class B>
+class Book : public ::testing::Test {};
+using Books = ::testing::Types<OrderBook, FastOrderBook>;
+TYPED_TEST_SUITE(Book, Books);
+
+TYPED_TEST(Book, RestingUpdatesBest) {
+    TypeParam b(16, 100'000, 1000);
     add(b, 1, Side::Buy, 100, 5);
     add(b, 2, Side::Sell, 105, 5);
     EXPECT_EQ(b.bestBid(), 100u);
     EXPECT_EQ(b.bestAsk(), 105u);
 }
 
-TEST(Book, FifoAtSamePrice) {
-    OrderBook b(16);
+TYPED_TEST(Book, FifoAtSamePrice) {
+    TypeParam b(16, 100'000, 1000);
     add(b, 1, Side::Sell, 100, 5);
     add(b, 2, Side::Sell, 100, 5);
     const auto t = add(b, 3, Side::Buy, 100, 7);
@@ -35,8 +41,8 @@ TEST(Book, FifoAtSamePrice) {
     EXPECT_EQ(b.volumeAt(Side::Sell, 100), 3u);
 }
 
-TEST(Book, SweepsThreeLevelsAndRestsRemainder) {
-    OrderBook b(16);
+TYPED_TEST(Book, SweepsThreeLevelsAndRestsRemainder) {
+    TypeParam b(16, 100'000, 1000);
     add(b, 1, Side::Sell, 100, 5);
     add(b, 2, Side::Sell, 101, 5);
     add(b, 3, Side::Sell, 103, 5);
@@ -49,9 +55,9 @@ TEST(Book, SweepsThreeLevelsAndRestsRemainder) {
     EXPECT_EQ(b.volumeAt(Side::Buy, 103), 5u);
 }
 
-TEST(Book, CancelHeadMiddleTail) {
+TYPED_TEST(Book, CancelHeadMiddleTail) {
     for (OrderId victim = 1; victim <= 3; ++victim) {
-        OrderBook b(16);
+        TypeParam b(16, 100'000, 1000);
         for (OrderId id = 1; id <= 3; ++id) add(b, id, Side::Sell, 100, 1);
         EXPECT_TRUE(b.cancelOrder(victim));
         const auto t = add(b, 9, Side::Buy, 100, 10);
@@ -61,8 +67,8 @@ TEST(Book, CancelHeadMiddleTail) {
     }
 }
 
-TEST(Book, CancelBestLevelMovesBest) {
-    OrderBook b(16);
+TYPED_TEST(Book, CancelBestLevelMovesBest) {
+    TypeParam b(16, 100'000, 1000);
     add(b, 1, Side::Buy, 99, 1);
     add(b, 2, Side::Buy, 100, 1);
     add(b, 3, Side::Sell, 105, 1);
@@ -72,16 +78,16 @@ TEST(Book, CancelBestLevelMovesBest) {
     EXPECT_FALSE(b.hasAsk());
 }
 
-TEST(Book, CancelFilledOrderDoesNothing) {
-    OrderBook b(16);
+TYPED_TEST(Book, CancelFilledOrderDoesNothing) {
+    TypeParam b(16, 100'000, 1000);
     add(b, 1, Side::Sell, 100, 5);
     add(b, 2, Side::Buy, 100, 5);
     EXPECT_FALSE(b.cancelOrder(1));
     EXPECT_FALSE(b.cancelOrder(2));
 }
 
-TEST(Book, ModifyPriority) {
-    OrderBook b(16);
+TYPED_TEST(Book, ModifyPriority) {
+    TypeParam b(16, 100'000, 1000);
     add(b, 1, Side::Sell, 100, 5);
     add(b, 2, Side::Sell, 100, 5);
     b.modifyOrder(1, 100, 3);  // smaller: stays first
@@ -90,8 +96,8 @@ TEST(Book, ModifyPriority) {
     EXPECT_EQ(add(b, 4, Side::Buy, 100, 1)[0].sell_order_id, 2u);
 }
 
-TEST(Book, RejectsBadInput) {
-    OrderBook b(16, 1000);
+TYPED_TEST(Book, RejectsBadInput) {
+    TypeParam b(16, 1000, 1000);
     EXPECT_EQ(b.addOrder(1, Side::Buy, 0, 1), Status::Rejected);
     EXPECT_EQ(b.addOrder(1, Side::Buy, 1000, 1), Status::Rejected);
     EXPECT_EQ(b.addOrder(1, Side::Buy, 10, 0), Status::Rejected);
@@ -101,8 +107,8 @@ TEST(Book, RejectsBadInput) {
     EXPECT_TRUE(b.contains(1));
 }
 
-TEST(Book, BestPriceAcrossWideGaps) {
-    OrderBook b(16);
+TYPED_TEST(Book, BestPriceAcrossWideGaps) {
+    TypeParam b(16, 100'000, 1000);
     add(b, 1, Side::Sell, 5, 1);
     add(b, 2, Side::Sell, 99'999, 1);
     add(b, 3, Side::Buy, 1, 1);
@@ -113,8 +119,8 @@ TEST(Book, BestPriceAcrossWideGaps) {
     EXPECT_EQ(b.bestBid(), 1u);
 }
 
-TEST(Book, FullPool) {
-    OrderBook b(1, 1000);
+TYPED_TEST(Book, FullPool) {
+    TypeParam b(1, 1000, 1000);
     EXPECT_EQ(b.addOrder(1, Side::Sell, 10, 1), Status::Ok);
     EXPECT_EQ(b.addOrder(2, Side::Sell, 11, 1), Status::BookFull);
     EXPECT_EQ(b.addOrder(3, Side::Buy, 10, 2), Status::Ok);  // fill frees the slot
@@ -122,12 +128,12 @@ TEST(Book, FullPool) {
 }
 
 // Random operations checked against a slow but obviously correct book.
-TEST(Book, MatchesReferenceModel) {
+TYPED_TEST(Book, MatchesReferenceModel) {
     struct Ref { OrderId id; Qty qty; };
     struct Loc { Side side; Price price; };
     std::map<Price, std::list<Ref>> bids, asks;
     std::unordered_map<OrderId, Loc> where;
-    OrderBook book(64, 128);  // small, so ids collide and the pool fills
+    TypeParam book(64, 128, 1000);  // small, so ids collide and the pool fills
     std::mt19937 rng(7);
 
     auto side_of = [&](Side s) -> auto& { return s == Side::Buy ? bids : asks; };
@@ -209,4 +215,13 @@ TEST(Book, MatchesReferenceModel) {
         }
         ASSERT_EQ(book.contains(id), where.count(id) == 1) << step;
     }
+}
+
+TEST(FastBook, RejectsIdsAboveMax) {
+    FastOrderBook b(16, 1000, 50);
+    EXPECT_EQ(b.addOrder(51, Side::Buy, 10, 1), Status::Rejected);
+    EXPECT_EQ(b.addOrder(50, Side::Buy, 10, 1), Status::Ok);
+    EXPECT_FALSE(b.contains(1'000'000));
+    EXPECT_FALSE(b.cancelOrder(1'000'000));
+    EXPECT_EQ(b.modifyOrder(1'000'000, 10, 1), Status::Rejected);
 }

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <vector>
+#include "direct_id_map.hpp"
 #include "id_map.hpp"
 #include "object_pool.hpp"
 #include "price_bitmap.hpp"
@@ -9,23 +10,27 @@
 
 enum class Status {
     Ok,
-    Rejected,   // zero qty, price out of range, duplicate or unknown id
+    Rejected,   // zero qty, price or id out of range, duplicate or unknown id
     BookFull    // matched what it could; the remainder was dropped
 };
 
 // Single-symbol, single-threaded limit order book with price-time priority.
 // Valid prices are 1 .. max_price-1. Trades are reported through a callback,
 // which must not call back into the book.
-class OrderBook {
+template <class Ids>
+class BasicOrderBook {
 public:
-    explicit OrderBook(std::size_t capacity = 1'000'000, Price max_price = 100'000)
-        : max_price_(max_price), pool_(capacity), ids_(capacity),
+    // max_id only matters for the array version: ids must be 0..max_id.
+    // 0 means "same as capacity".
+    explicit BasicOrderBook(std::size_t capacity = 1'000'000, Price max_price = 100'000,
+                            std::size_t max_id = 0)
+        : max_price_(max_price), pool_(capacity), ids_(capacity, max_id ? max_id : capacity),
           bids_(max_price), asks_(max_price),
           bid_prices_(max_price), ask_prices_(max_price), best_ask_(max_price) {}
 
     template <class OnTrade>
     Status addOrder(OrderId id, Side side, Price price, Qty qty, OnTrade&& on_trade) {
-        if (qty == 0 || !validPrice(price) || ids_.find(id) != NULL_IDX) {
+        if (qty == 0 || !validPrice(price) || !ids_.accepts(id) || ids_.find(id) != NULL_IDX) {
             return Status::Rejected;
         }
         if (side == Side::Buy) {
@@ -168,7 +173,7 @@ private:
 
     Price max_price_;
     OrderPool pool_;
-    IdMap ids_;
+    Ids ids_;
     std::vector<PriceLevel> bids_;
     std::vector<PriceLevel> asks_;
     PriceBitmap bid_prices_;
@@ -176,3 +181,8 @@ private:
     Price best_bid_ = 0;
     Price best_ask_;
 };
+
+// Hash-map ids: any 64-bit id. Safe default.
+using OrderBook = BasicOrderBook<IdMap>;
+// Array ids: faster, but ids must be 0..max_id (pass max_id to the constructor).
+using FastOrderBook = BasicOrderBook<DirectIdMap>;

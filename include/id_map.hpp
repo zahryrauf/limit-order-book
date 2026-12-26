@@ -11,10 +11,12 @@
 class IdMap {
 public:
     // Holds at most max_entries; the table stays at most half full.
-    explicit IdMap(std::size_t max_entries)
+    explicit IdMap(std::size_t max_entries, std::size_t /*max_id, unused*/ = 0)
         : slots_(std::bit_ceil(max_entries * 2 + 2)),
           mask_(slots_.size() - 1),
           shift_(64 - std::countr_zero(slots_.size())) {}
+
+    bool accepts(OrderId) const { return true; }
 
     Index find(OrderId key) const {
         for (std::size_t i = home(key);; i = (i + 1) & mask_) {
